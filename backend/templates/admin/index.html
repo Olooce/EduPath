@@ -1,0 +1,199 @@
+{% extends "admin/index.html" %}
+{% load i18n static %}
+
+{% block content %}
+<style>
+    .analytics-card {
+        border-radius: 12px;
+        transition: transform 0.2s;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .analytics-card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin: 0;
+    }
+    .stat-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .compact-table th, .compact-table td {
+        padding: 0.5rem !important;
+        font-size: 0.9rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Compact Stats Row -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card analytics-card bg-white">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary-soft rounded p-3 mr-3">
+                            <i class="fas fa-user-graduate text-primary"></i>
+                        </div>
+                        <div>
+                            <p class="stat-label mb-0">Total Students</p>
+                            <h3 class="stat-value" id="total-users">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card analytics-card bg-white">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success-soft rounded p-3 mr-3">
+                            <i class="fas fa-book text-success"></i>
+                        </div>
+                        <div>
+                            <p class="stat-label mb-0">Stories Completed</p>
+                            <h3 class="stat-value" id="total-stories">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card analytics-card bg-white">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-warning-soft rounded p-3 mr-3">
+                            <i class="fas fa-star text-warning"></i>
+                        </div>
+                        <div>
+                            <p class="stat-label mb-0">Avg Proficiency</p>
+                            <h3 class="stat-value" id="avg-score">0%</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card analytics-card bg-white">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-danger-soft rounded p-3 mr-3">
+                            <i class="fas fa-vial text-danger"></i>
+                        </div>
+                        <div>
+                            <p class="stat-label mb-0">Total Assessments</p>
+                            <h3 class="stat-value" id="total-assessments">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Chart Section -->
+        <div class="col-lg-8">
+            <div class="card analytics-card">
+                <div class="card-header bg-white py-3">
+                    <h3 class="card-title font-weight-bold">Performance Analytics</h3>
+                </div>
+                <div class="card-body">
+                    <div style="height: 300px;">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compact Recent Activity -->
+        <div class="col-lg-4">
+            <div class="card analytics-card">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h3 class="card-title font-weight-bold mb-0">Recent Activity</h3>
+                    <a href="/admin/edupath/story/" class="btn btn-xs btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover compact-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Story</th>
+                                <th>Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-activity-body">
+                            <!-- Rows loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('total-users').innerText = data.total_users;
+            document.getElementById('total-stories').innerText = data.total_stories;
+            document.getElementById('avg-score').innerText = Math.round(data.avg_score || 0) + '%';
+            document.getElementById('total-assessments').innerText = data.total_assessments;
+
+            // Load Recent Activity Table
+            const tbody = document.getElementById('recent-activity-body');
+            data.recent_activity.forEach(story => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="font-weight-bold text-muted">${story.user}</td>
+                    <td>${story.title.substring(0, 15)}...</td>
+                    <td><span class="badge badge-${story.performance_score > 70 ? 'success' : 'warning'}">${story.performance_score}%</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Compact Chart
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.recent_activity.map(s => s.title.substring(0, 10)),
+                    datasets: [{
+                        label: 'Performance Score',
+                        data: data.recent_activity.map(s => s.performance_score),
+                        backgroundColor: '#3c8dbc',
+                        borderRadius: 5,
+                        barThickness: 30
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { display: false } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        });
+});
+</script>
+
+<style>
+    .bg-primary-soft { background-color: rgba(60, 141, 188, 0.1); }
+    .bg-success-soft { background-color: rgba(40, 167, 69, 0.1); }
+    .bg-warning-soft { background-color: rgba(255, 193, 7, 0.1); }
+    .bg-danger-soft { background-color: rgba(220, 53, 69, 0.1); }
+</style>
+
+{{ block.super }}
+{% endblock %}
