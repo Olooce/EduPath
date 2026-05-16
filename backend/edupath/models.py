@@ -124,6 +124,7 @@ class Story(models.Model):
     performance_score = models.IntegerField(default=0)
     analysis = models.TextField(blank=True, null=True)
     tips = models.TextField(blank=True, null=True)
+    progress_analysis = models.TextField(blank=True, null=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='in_progress')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

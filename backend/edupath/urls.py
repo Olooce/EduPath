@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     UserViewSet, AssessmentViewSet, QuestionViewSet, 
     AnswerViewSet, StoryViewSet, SentenceViewSet, ComicViewSet,
-    RegisterView, LoginView, StatsView, WritingSkillsView, ConfigView,
+    RegisterView, LoginView, LogoutView, StatsView, WritingSkillsView, ConfigView,
     StudentCompetencyProfileViewSet, CurriculumPlanViewSet, AdminStudentScoresView
 )
 
@@ -22,6 +22,7 @@ urlpatterns = [
     path('', include(router.urls)),
     path('auth/register', RegisterView.as_view(), name='register'),
     path('auth/login', LoginView.as_view(), name='login'),
+    path('auth/logout', LogoutView.as_view(), name='logout'),
     path('stats', StatsView.as_view(), name='stats'),
     path('writing-skills/analysis/overview', WritingSkillsView.as_view(), name='writing_skills_overview'),
     path('writing-skills/analysis', WritingSkillsView.as_view(), name='writing_skills'),

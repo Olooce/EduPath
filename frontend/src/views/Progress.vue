@@ -16,13 +16,13 @@
           <div class="card-content">
             <h2>Initial Progress</h2>
             <div class="right-content">
-              <span class="level-badge">{{ initialProgress.level?.toUpperCase() || 'N/A' }}</span>
+              <span class="level-badge">{{ initialProgress?.level?.toUpperCase() || 'N/A' }}</span>
               <div class="scores-container">
                 <div class="score">
-                  Masked Word Score: {{ initialProgress.scores?.masked?.toFixed(1) || 0 }}%
+                  Masked Word Score: {{ initialProgress?.scores?.masked?.toFixed(1) || 0 }}%
                 </div>
                 <div class="score">
-                  Error Correction Score: {{ initialProgress.scores?.error_correction?.toFixed(1) || 0 }}%
+                  Error Correction Score: {{ initialProgress?.scores?.error_correction?.toFixed(1) || 0 }}%
                 </div>
               </div>
               <a href="#" class="download-link" @click.prevent="downloadInitialReport">
@@ -36,11 +36,11 @@
           <div class="card-content">
             <h2>Current Progress</h2>
             <div class="right-content">
-              <span class="level-badge">{{ currentProgress.improvement?.toFixed(1) || 0 }}% IMPROVEMENT</span>
+              <span class="level-badge">{{ currentProgress?.improvement?.toFixed(1) || 0 }}% IMPROVEMENT</span>
               <div class="stats-container">
-                <div class="stat">Stories: {{ currentProgress.stats?.total_stories || 0 }}</div>
-                <div class="stat">Sentences: {{ currentProgress.stats?.total_sentences || 0 }}</div>
-                <div class="stat">Accuracy: {{ currentProgress.stats?.accuracy?.toFixed(1) || 0 }}%</div>
+                <div class="stat">Stories: {{ currentProgress?.stats?.total_stories || 0 }}</div>
+                <div class="stat">Sentences: {{ currentProgress?.stats?.total_sentences || 0 }}</div>
+                <div class="stat">Accuracy: {{ currentProgress?.stats?.accuracy?.toFixed(1) || 0 }}%</div>
               </div>
               <a href="#" class="download-link" @click.prevent="downloadProgressReport">
                 Download Progress Report
@@ -71,8 +71,8 @@ const fetchProgress = async () => {
     loading.value = true
     error.value = null
     const response = await apiClient.get('/writing-skills/analysis/overview')
-    initialProgress.value = response.data.initial_progress
-    currentProgress.value = response.data.current_progress
+    initialProgress.value = response.data.initial_progress || { level: 'Beginner', scores: { masked: 0, error_correction: 0 } }
+    currentProgress.value = response.data.current_progress || { improvement: 0, stats: { total_stories: 0, total_sentences: 0, accuracy: 0 } }
   } catch (err) {
    toast.error(err.message)
     error.value = 'Failed to load progress data. Please try again later.'

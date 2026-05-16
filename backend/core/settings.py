@@ -200,3 +200,10 @@ REST_FRAMEWORK = {
 }
 
 CORS_ALLOW_ALL_ORIGINS = True
+
+# OLLAMMA SERVICE
+OLLAMA_MANAGED = os.getenv('OLLAMA_MANAGED', 'False').lower() in ('true', '1', 'yes')
+OLLAMA_HOST = os.getenv('OLLAMA_HOST', 'localhost')
+OLLAMA_PORT = int(os.getenv('OLLAMA_PORT', '11434'))
+OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'llama3')
+OLLAMA_URL = os.getenv('OLLAMA_URL', f'http://{OLLAMA_HOST}:{OLLAMA_PORT}/api/generate')

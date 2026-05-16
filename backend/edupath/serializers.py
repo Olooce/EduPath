@@ -49,10 +49,18 @@ class SentenceSerializer(serializers.ModelSerializer):
 
 class StorySerializer(serializers.ModelSerializer):
     sentences = SentenceSerializer(many=True, read_only=True)
+    tips = serializers.SerializerMethodField()
+    story_id = serializers.ReadOnlyField(source='id')
     
     class Meta:
         model = Story
         fields = '__all__'
+
+    def get_tips(self, obj):
+        if not obj.tips:
+            return []
+        # Split by newline and filter out empty strings
+        return [tip.strip() for tip in obj.tips.split('\n') if tip.strip()]
 
 class ComicSerializer(serializers.ModelSerializer):
     class Meta:

@@ -31,13 +31,48 @@ class WritingSkillsView(generics.RetrieveAPIView):
     def get(self, request, *args, **kwargs):
         user = request.user
         stories = Story.objects.filter(user=user, status='completed')
-        avg_score = Story.objects.filter(user=user, status='completed').aggregate(score=models.Avg('performance_score'))['score'] or 0
+        avg_score = stories.aggregate(score=models.Avg('performance_score'))['score'] or 0
         
+        # Initial Assessment data
+        initial_assessment = Assessment.objects.filter(user=user, status='completed').first()
+        initial_progress = {
+            "level": "Beginner",
+            "scores": {"masked": 0, "error_correction": 0}
+        }
+        
+        avg_initial = 0
+        if initial_assessment:
+            masked_q = initial_assessment.answers.filter(question__question_type='masked')
+            error_q = initial_assessment.answers.filter(question__question_type='error_correction')
+            
+            m_score = (masked_q.filter(is_correct=True).count() / masked_q.count() * 100) if masked_q.exists() else 0
+            e_score = (error_q.filter(is_correct=True).count() / error_q.count() * 100) if error_q.exists() else 0
+            
+            initial_progress["scores"]["masked"] = m_score
+            initial_progress["scores"]["error_correction"] = e_score
+            
+            avg_initial = (m_score + e_score) / 2
+            if avg_initial > 80: initial_progress["level"] = "Advanced"
+            elif avg_initial > 50: initial_progress["level"] = "Intermediate"
+
+        # Current Progress data
+        total_sentences = Sentence.objects.filter(story__user=user, story__status='completed').count()
+        current_progress = {
+            "improvement": max(0, avg_score - avg_initial) if avg_initial > 0 else 0,
+            "stats": {
+                "total_stories": stories.count(),
+                "total_sentences": total_sentences,
+                "accuracy": avg_score
+            }
+        }
+
         return Response({
             "overview": {
                 "average_score": avg_score,
                 "stories_completed": stories.count(),
             },
+            "initial_progress": initial_progress,
+            "current_progress": current_progress,
             "stories": StorySerializer(stories, many=True).data
         })
 
@@ -73,6 +108,13 @@ class RegisterView(generics.CreateAPIView):
             last_name=serializer.validated_data.get('last_name', ''),
         )
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+class LogoutView(generics.GenericAPIView):
+    permission_classes = (AllowAny,)
+    authentication_classes = []
+
+    def post(self, request, *args, **kwargs):
+        return Response({"detail": "Successfully logged out."}, status=status.HTTP_200_OK)
 
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
@@ -164,6 +206,7 @@ class StoryViewSet(viewsets.ModelViewSet):
     queryset = Story.objects.all()
     serializer_class = StorySerializer
     permission_classes = [permissions.IsAuthenticated]
+    MAX_SENTENCES_PER_STORY = 5
 
     def get_queryset(self):
         if self.request.user.is_staff:
@@ -176,8 +219,12 @@ class StoryViewSet(viewsets.ModelViewSet):
         if not title:
             return Response({'error': 'Title is required'}, status=status.HTTP_400_BAD_REQUEST)
         story = Story.objects.create(user=request.user, title=title)
+        count = story.sentences.count()
         data = StorySerializer(story).data
         data['story_id'] = story.id
+        data['current_sentence_count'] = count
+        data['max_sentences'] = self.MAX_SENTENCES_PER_STORY
+        data['remaining_sentences'] = self.MAX_SENTENCES_PER_STORY - count
         return Response(data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'])
@@ -196,9 +243,11 @@ class StoryViewSet(viewsets.ModelViewSet):
             return Response({'message': 'No active story'})
         
         count = story.sentences.count()
+        total = self.MAX_SENTENCES_PER_STORY
         return Response({
             "current_sentence_count": count,
-            "max_sentences": 5 - count,
+            "max_sentences": total,
+            "remaining_sentences": total - count,
             "story_status": story.status,
             "story_id": story.id,
             "title": story.title,
@@ -219,7 +268,7 @@ class StoryViewSet(viewsets.ModelViewSet):
         service = StoryService()
         sentence = service.add_sentence(story.id, text)
         serializer = SentenceSerializer(sentence)
-        # Frontend expects response to have a 'sentence' key or just the data
+
         return Response({'sentence': serializer.data}, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'])

@@ -46,7 +46,7 @@ const fetchWritingTips = async () => {
   try {
     loading.value = true
     error.value = null
-    const response = await apiClient.get('/writing-skills/analysis/')
+    const response = await apiClient.get('/writing-skills/analysis')
     writingTips.value = response.data.stories || []
   } catch (err) {
     toast.error(err.message)
@@ -60,7 +60,8 @@ const viewWritingTip = (story) => {
   // Save the selected writing tip into the store.
   storyStore.setCurrentStory(story)
   // Navigate to the detail view.
-  router.push({ name: 'writing-tip-view', params: { id: story.story_id } })
+  const storyId = story.story_id || story.id
+  router.push({ name: 'writing-tip-view', params: { id: storyId } })
 }
 
 onMounted(() => {

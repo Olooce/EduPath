@@ -22,8 +22,14 @@
         <div class="tip-body">
           <!-- Analysis Section -->
           <section v-if="currentTip.analysis" class="analysis-section">
-            <h2 class="section-title">Analysis</h2>
+            <h2 class="section-title">Performance Analysis</h2>
             <p class="analysis-text">{{ currentTip.analysis }}</p>
+          </section>
+
+          <!-- Progress Analysis Section -->
+          <section v-if="currentTip.progress_analysis" class="progress-section">
+            <h2 class="section-title">Progress Analysis</h2>
+            <p class="analysis-text">{{ currentTip.progress_analysis }}</p>
           </section>
 
           <!-- Writing Tips Section -->
@@ -131,11 +137,16 @@ onMounted(() => {
   color: #333;
 }
 
-.analysis-section, .tips-section {
+.analysis-section, .progress-section, .tips-section {
   margin-bottom: 2rem;
   padding: 1.5rem;
   border-radius: 8px;
   background: #f1f5f9;
+}
+
+.progress-section {
+  background: #e0f2fe;
+  border-left: 4px solid #0ea5e9;
 }
 
 .analysis-text {

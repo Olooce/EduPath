@@ -92,14 +92,25 @@
         <!-- Completion Popup -->
         <div v-if="showCompletionPopup" class="completion-popup">
           <div class="popup-content">
-            <h2 class="popup-title">WOWWW!</h2>
+            <h2 class="popup-title">CONGRATULATIONS!</h2>
             <div class="popup-message">
-              <p>YOU DID IT! GREAT JOB!</p>
-              <p>Find your story in the comic section.</p>
+              <p class="great-job">YOU DID IT! GREAT JOB!</p>
+              
+              <div v-if="analysisResults" class="score-display">
+                <span class="score-label">Your Writing Score:</span>
+                <span class="score-value">{{ analysisResults.performance_score }}/100</span>
+              </div>
+
+              <p class="next-steps">Check out your writing tips and progress analysis!</p>
             </div>
-            <button @click="goToComics" class="done-button">
-              View Comic
-            </button>
+            <div class="completion-buttons">
+              <button @click="goToTips" class="tips-button">
+                View Writing Tips
+              </button>
+              <button @click="goToComics" class="done-button">
+                View Comic
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -135,6 +146,7 @@ const showFeedback = ref(false)
 const showCompletionPopup = ref(false)
 const feedbackMessage = ref('')
 const correctedSentence = ref('')
+const analysisResults = ref(null)
 
 // Check for saved state on page load
 onMounted(() => {
@@ -239,7 +251,8 @@ const getSentenceImageUrl = (sentence) => {
 const completeStory = async () => {
   try {
     isLoading.value = true
-    await storyStore.completeStory(storyId.value)
+    const response = await storyStore.completeStory(storyId.value)
+    analysisResults.value = response
     showCompletionPopup.value = true
 
     localStorage.removeItem('storyId')
@@ -262,6 +275,15 @@ const continueToPicture = () => {
 
 const goToComics = () => {
   router.push('/comics')
+}
+
+const goToTips = () => {
+  if (analysisResults.value) {
+    storyStore.setCurrentStory(analysisResults.value)
+    router.push({ name: 'writing-tip-view', params: { id: analysisResults.value.id } })
+  } else {
+    router.push('/writing-tips')
+  }
 }
 
 </script>
@@ -584,6 +606,54 @@ const goToComics = () => {
 
 .done-button:hover {
   background-color: #FF1493;
+}
+
+.score-display {
+  background-color: #FFE6F7;
+  padding: 1rem;
+  border-radius: 12px;
+  margin: 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.score-label {
+  font-size: 1rem;
+  color: #666;
+}
+
+.score-value {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #FF69B4;
+}
+
+.next-steps {
+  font-size: 1.1rem;
+  margin-bottom: 1.5rem;
+  color: #444;
+}
+
+.completion-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.tips-button {
+  background-color: #068fff;
+  color: white;
+  border: none;
+  border-radius: 24px;
+  padding: 1rem 2rem;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.tips-button:hover {
+  background-color: #026fdb;
 }
 
 /* Responsive Design */
